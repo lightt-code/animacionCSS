@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Анимации при скролле на чистом CSS</title>
+
+<!--
+  Firefox: animation-timeline пока работает не во всех версиях.
+  Если нужна поддержка, подключи полифил scroll-timeline (проект flackr/scroll-timeline)
+  одной строкой <script> перед </body>. Проверь актуальный адрес и версию в его README.
+  Без полифила страница в Firefox просто показывается без анимаций (см. @supports ниже).
+-->
+
+<style>
+:root{
+  --ink:#1b1430;
+  --paper:#fbf8ff;
+  --dusk:#2b1055;
+  --violet:#6a4c93;
+  --coral:#ff6a5c;
+  --sun:#ffb347;
+  --mint:#2bd6a4;
+  --sky:#16a6ff;
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--paper);color:var(--ink);line-height:1.5;-webkit-font-smoothing:antialiased}
+
+/* 1. Полоса прогресса: привязана к прокрутке страницы */
+.progress{
+  position:fixed;inset:0 0 auto 0;height:5px;z-index:50;
+  background:linear-gradient(90deg,var(--coral),var(--sun),var(--mint),var(--sky));
+  transform-origin:0 50%;
+  animation:grow linear both;
+  animation-timeline:scroll(root);
+}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+
+/* 2. Параллакс: слои едут с разной скоростью, пока виден первый экран */
+.hero{position:relative;height:100svh;min-height:560px;overflow:clip;
+  background:linear-gradient(180deg,#2b1055 0%,#7a5bb5 40%,#ffb199 72%,#ffd9a8 100%)}
+.layer{position:absolute;left:0;width:100%;
+  animation:drift linear both;
+  animation-timeline:scroll(root);
+  animation-range:0 100svh}
+@keyframes drift{to{translate:0 calc(var(--speed) * 70svh)}}
+
+.sun{--speed:.12;left:calc(50% - 60px);top:34%;width:120px;height:120px;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,#fff7c2,var(--sun));box-shadow:0 0 90px #ffb347aa}
+.far{--speed:.3;top:52%;height:100%;background:#6a4c93;
+  clip-path:polygon(0 8%,18% 0,34% 7%,55% 0,76% 6%,100% 1%,100% 100%,0 100%)}
+.mid{--speed:.5;top:62%;height:100%;background:#432c7a;
+  clip-path:polygon(0 6%,22% 0,45% 8%,68% 1%,100% 7%,100% 100%,0 100%)}
+.near{--speed:.78;top:74%;height:100%;background:#1f1445;
+  clip-path:polygon(0 4%,28% 9%,52% 2%,78% 8%,100% 3%,100% 100%,0 100%)}
+
+.hero-title{position:absolute;inset:14% 0 auto 0;text-align:center;color:#fff;padding:0 1rem}
+.hero-title h1{font-size:clamp(3.2rem,13vw,9rem);font-weight:900;letter-spacing:-.04em;line-height:.9}
+.hero-title p{margin-top:1rem;font-size:clamp(1rem,2.4vw,1.4rem);opacity:.92}
+
+/* 3. Появление при попадании в экран: одна строка animation-timeline: view() */
+.reveal{
+  animation:reveal linear both;
+  animation-timeline:view();
+  animation-range:entry 0% cover 28%;
+}
+@keyframes reveal{
+  from{opacity:0;translate:0 60px;scale:.94}
+  to{opacity:1;translate:0 0;scale:1}
+}
+
+main{position:relative;background:var(--paper)}
+.wrap{max-width:960px;margin:0 auto;padding:0 1.25rem}
+.intro{padding:6rem 0 3rem}
+.intro h2{font-size:clamp(1.8rem,5vw,3rem);line-height:1.1;letter-spacing:-.02em;max-width:18ch}
+.intro p{margin-top:1.2rem;max-width:56ch;font-size:1.1rem;color:#4a4262}
+
+.steps{display:grid;gap:1.25rem;padding-bottom:4rem}
+.step{border-radius:28px;padding:1.6rem 1.6rem 1.8rem;color:#fff}
+.step h3{font-size:1.5rem;letter-spacing:-.01em}
+.step p{margin-top:.4rem;opacity:.92;max-width:48ch}
+.step code{display:block;margin-top:1rem;padding:.8rem 1rem;border-radius:14px;background:rgba(0,0,0,.28);
+  font:500 .92rem/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-x:auto;white-space:pre}
+.s1{background:linear-gradient(150deg,#ff6a3d,#ff3d8b)}
+.s2{background:linear-gradient(150deg,#00c9a7,#0a6cff);margin-right:min(12vw,6rem)}
+.s3{background:linear-gradient(150deg,#8b5cf6,#16a6ff);margin-left:min(12vw,6rem)}
+
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;padding-bottom:6rem}
+.tile{aspect-ratio:1;border-radius:22px;display:flex;align-items:flex-end;padding:1rem;color:#fff;font-weight:800;font-size:1.2rem}
+.tile:nth-child(1){background:linear-gradient(150deg,#ff6a3d,#ff3d8b)}
+.tile:nth-child(2){background:linear-gradient(150deg,#00e0b0,#0a6cff)}
+.tile:nth-child(3){background:linear-gradient(150deg,#ffb340,#ff4d7d)}
+.tile:nth-child(4){background:linear-gradient(150deg,#8b5cf6,#16a6ff)}
+.tile:nth-child(5){background:linear-gradient(150deg,#2bd67b,#ffcf33)}
+.tile:nth-child(6){background:linear-gradient(150deg,#ff9f1c,#e63946)}
+
+footer{padding:3rem 1.25rem 4rem;text-align:center;color:#6b6385;font-size:.95rem}
+
+/* Если браузер не умеет scroll-driven animations, показываем всё как есть */
+@supports not (animation-timeline: view()){
+  .progress{display:none}
+  .reveal{animation:none;opacity:1;translate:none;scale:1}
+  .layer{animation:none}
+}
+/* Уважаем настройку «уменьшить движение» */
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto}
+  .progress{display:none}
+  .reveal{animation:none;opacity:1;translate:none;scale:1}
+  .layer{animation:none}
+}
+</style>
+</head>
+<body>
+<div class="progress" aria-hidden="true"></div>
+
+<header class="hero">
+  <div class="layer sun" aria-hidden="true"></div>
+  <div class="layer far" aria-hidden="true"></div>
+  <div class="layer mid" aria-hidden="true"></div>
+  <div class="layer near" aria-hidden="true"></div>
+  <div class="hero-title">
+    <h1>Aurora</h1>
+    <p>Листай вниз: всё двигается от прокрутки, без JavaScript</p>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <section class="intro reveal">
+      <h2>Три эффекта на чистом CSS</h2>
+      <p>Раньше для этого подключали библиотеку и писали обработчики скролла. Теперь браузер связывает анимацию с прокруткой сам, и это работает на графическом ядре, без нагрузки на страницу.</p>
+    </section>
+
+    <section class="steps">
+      <article class="step s1 reveal">
+        <h3>Появление карточек</h3>
+        <p>Элемент плавно выезжает, когда попадает в экран.</p>
+        <code>animation: reveal linear both;
+animation-timeline: view();</code>
+      </article>
+      <article class="step s2 reveal">
+        <h3>Полоса прогресса</h3>
+        <p>Цветная линия сверху растёт вместе с прокруткой страницы.</p>
+        <code>animation: grow linear both;
+animation-timeline: scroll(root);</code>
+      </article>
+      <article class="step s3 reveal">
+        <h3>Параллакс</h3>
+        <p>Слои первого экрана едут с разной скоростью и создают глубину.</p>
+        <code>animation: drift linear both;
+animation-timeline: scroll(root);
+animation-range: 0 100svh;</code>
+      </article>
+    </section>
+
+    <section class="tiles" aria-label="Примеры карточек">
+      <div class="tile reveal">Бренд</div>
+      <div class="tile reveal">Лендинг</div>
+      <div class="tile reveal">Приложение</div>
+      <div class="tile reveal">Портфолио</div>
+      <div class="tile reveal">Магазин</div>
+      <div class="tile reveal">Блог</div>
+    </section>
+  </div>
+</main>
+
+<footer>Chrome и Safari: сразу. Firefox: через полифил.</footer>
+</body>
+</html>
